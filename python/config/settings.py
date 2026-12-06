@@ -48,3 +48,30 @@ class CameraConfig:
     frame_width: int = 320
     frame_height: int = 240
     prefer_hardware: bool = False
+
+
+@dataclass(frozen=True)
+class VisionConfig:
+    """Configuration for OpenCV low-light preprocessing and feature extraction."""
+
+    target_width: int = 160
+    target_height: int = 120
+    clahe_clip_limit: float = 2.0
+    clahe_grid_size: tuple[int, int] = (8, 8)
+    blur_kernel_size: int = 5
+    canny_low: int = 50
+    canny_high: int = 150
+    low_light_threshold: float = 55.0
+
+
+@dataclass(frozen=True)
+class NavigationBaselineConfig:
+    """Configuration for the Stage 3 rule-based navigation baseline."""
+
+    stop_distance_cm: float = 25.0
+    caution_distance_cm: float = 60.0
+    forward_speed: int = 150
+    turn_speed: int = 140
+    reverse_speed: int = 120
+    max_sensor_age_s: float = 1.0
+    high_temp_alert_c: float = 45.0
