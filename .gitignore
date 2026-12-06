@@ -1,0 +1,33 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Environment variables & credentials
+.env
+.env.*
+*.env
+*.pem
+*.key
+credentials*
+secrets*
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Trained models & logs
+models/*.zip
+models/*.pt
+logs/*
+!logs/.gitkeep
+!models/.gitkeep
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
