@@ -1,6 +1,7 @@
 """Project-wide non-hardware-pin configuration defaults for Stage 2 simulation."""
 
 from dataclasses import dataclass, field
+from typing import Literal, Optional
 
 
 @dataclass(frozen=True)
@@ -75,3 +76,92 @@ class NavigationBaselineConfig:
     reverse_speed: int = 120
     max_sensor_age_s: float = 1.0
     high_temp_alert_c: float = 45.0
+    allow_reverse: bool = True
+
+
+@dataclass(frozen=True)
+class SafetyConfig:
+    """Configuration for the independent Stage 4/7.1 safety override controller."""
+
+    emergency_stop_distance_cm: float = 20.0
+    obstacle_stop_distance_cm: float = 35.0
+    caution_distance_cm: float = 55.0
+    max_sensor_age_s: float = 1.0
+    max_time_skew_s: float = 1.0
+    allow_reverse: bool = False
+
+
+@dataclass(frozen=True)
+class RLConfig:
+    """Configuration for Stage 4 Gymnasium environment and PPO training."""
+
+    seed: int = 42
+    max_steps_per_episode: int = 120
+    total_timesteps: int = 50000
+    learning_rate: float = 3e-4
+    n_steps: int = 256
+    batch_size: int = 64
+    gamma: float = 0.99
+    model_save_path: str = "models/ppo_mine_inspector_tuned"
+
+
+@dataclass(frozen=True)
+class HardwareConfig:
+    """Configuration for Stage 5 Arduino Mega serial & hardware integration.
+
+    Hardware mode is disabled by default so software-first simulation remains safe.
+    """
+
+    enabled: bool = False
+    motors_armed: bool = False
+    serial_port: Optional[str] = None
+    baud_rate: int = 115200
+    serial_timeout_s: float = 0.2
+    sensor_stale_timeout_s: float = 0.75
+    heartbeat_interval_s: float = 0.15
+    forward_pwm: int = 120
+    turn_pwm: int = 115
+    max_pwm: int = 160
+
+
+@dataclass(frozen=True)
+class InspectionConfig:
+    """Configuration for Stage 6 inspection, hazard assessment, and reporting."""
+
+    # Visual inspection thresholds
+    low_light_threshold: float = 55.0
+    min_contrast_std: float = 12.0
+    min_clarity_laplacian_var: float = 20.0
+    high_center_edge_density: float = 0.12
+    scene_change_threshold: float = 12.0
+
+    # GY-906 temperature assessment thresholds (Celsius)
+    object_temp_warning_c: float = 45.0
+    object_temp_critical_c: float = 70.0
+    ambient_temp_warning_c: float = 40.0
+    temp_delta_warning_c: float = 15.0
+
+    # Fixed forward-facing HC-SR04 distance thresholds (cm)
+    critical_distance_cm: float = 20.0
+    obstacle_distance_cm: float = 35.0
+    caution_distance_cm: float = 60.0
+
+    # Reliability / freshness thresholds (seconds)
+    max_sensor_age_s: float = 1.0
+    max_time_skew_s: float = 1.0
+
+    # Inspection history storage
+    history_file_path: str = "logs/inspection_history.json"
+
+
+@dataclass(frozen=True)
+class SystemConfig:
+    """Configuration for Stage 7 central system integration and evaluation."""
+
+    mode: Literal["simulation", "hardware"] = "simulation"
+    navigation_controller: Literal["rule_based", "ppo"] = "rule_based"
+    ppo_model_path: str = "models/ppo_mine_inspector_tuned.zip"
+    save_history: bool = True
+    history_file_path: str = "logs/inspection_history.json"
+    evaluation_episodes: int = 10
+    evaluation_seed: int = 100

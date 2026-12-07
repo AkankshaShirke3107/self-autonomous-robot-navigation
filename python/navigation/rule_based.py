@@ -95,10 +95,18 @@ class RuleBasedNavigator:
 
         # 4. Safety layer: immediate obstacle collision guard
         if front_dist < self.config.stop_distance_cm:
+            if self.config.allow_reverse:
+                return NavigationCommand(
+                    action="BACKWARD",
+                    speed=self.config.reverse_speed,
+                    reason=f"Obstacle too close ({front_dist:.1f} cm < {self.config.stop_distance_cm} cm)",
+                    safety_override=True,
+                    thermal_alert=thermal_alert,
+                )
             return NavigationCommand(
-                action="BACKWARD",
-                speed=self.config.reverse_speed,
-                reason=f"Obstacle too close ({front_dist:.1f} cm < {self.config.stop_distance_cm} cm)",
+                action="STOP",
+                speed=0,
+                reason=f"Obstacle too close ({front_dist:.1f} cm < {self.config.stop_distance_cm} cm) - no rear sensor",
                 safety_override=True,
                 thermal_alert=thermal_alert,
             )
@@ -142,28 +150,27 @@ class RuleBasedNavigator:
                     thermal_alert=thermal_alert,
                 )
 
-            # Secondary tie-breaker using OpenCV visual hint when ultrasonic sides are tied/missing
-            if obs.visual_valid and obs.visual_direction_hint in ("left", "right"):
-                action: MovementAction = (
-                    "LEFT" if obs.visual_direction_hint == "left" else "RIGHT"
-                )
-                return NavigationCommand(
-                    action=action,
-                    speed=self.config.turn_speed,
-                    reason=f"Caution front ({front_dist:.1f} cm); using visual cue ({obs.visual_direction_hint})",
-                    safety_override=False,
-                    thermal_alert=thermal_alert,
-                )
-
+            # Note: visual_direction_hint is NOT a distance measurement and cannot
+            # justify a turn when directional clearance is unmeasured.
+            # Autonomous corner navigation is limited without side-facing sensors.
             return NavigationCommand(
                 action="STOP",
                 speed=0,
-                reason=f"Caution front ({front_dist:.1f} cm) and no clear side reading",
+                reason=f"Caution front ({front_dist:.1f} cm) and no measured side clearance",
                 safety_override=True,
                 thermal_alert=thermal_alert,
             )
 
-        # 6. Path ahead is clear
+        # 6. Path ahead is clear only if visual observation is also valid
+        if not obs.visual_valid:
+            return NavigationCommand(
+                action="STOP",
+                speed=0,
+                reason="Invalid camera frame - cannot verify clear forward path",
+                safety_override=True,
+                thermal_alert=thermal_alert,
+            )
+
         return NavigationCommand(
             action="FORWARD",
             speed=self.config.forward_speed,

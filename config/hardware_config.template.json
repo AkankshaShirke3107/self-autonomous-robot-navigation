@@ -1,0 +1,37 @@
+{
+  "_warning": "TEMPLATE ONLY - Replace UNCONFIRMED_PLACEHOLDER values after physically inspecting your hardware.",
+  "mode": {
+    "hardware_enabled": false,
+    "motors_armed": false,
+    "allow_reverse": false
+  },
+  "serial": {
+    "port": "UNCONFIRMED_COM_PORT",
+    "baud_rate": 115200,
+    "serial_timeout_s": 0.2,
+    "sensor_stale_timeout_s": 0.75,
+    "heartbeat_interval_s": 0.15
+  },
+  "motors_and_driver": {
+    "driver_model": "L298N",
+    "motor_rated_voltage_v": "3-6",
+    "motor_stall_current_a": "UNCONFIRMED_PLACEHOLDER",
+    "battery_chemistry_and_voltage": "UNCONFIRMED_PLACEHOLDER",
+    "battery_max_discharge_a": "UNCONFIRMED_PLACEHOLDER",
+    "conservative_pwm_cap": 160
+  },
+  "arduino_mega_pins": {
+    "ultrasonic_model": "UNCONFIRMED_PLACEHOLDER",
+    "ultrasonic_trig_pin": "UNCONFIRMED_PLACEHOLDER",
+    "ultrasonic_echo_pin": "UNCONFIRMED_PLACEHOLDER",
+    "gy906_supply_voltage_v": "UNCONFIRMED_PLACEHOLDER",
+    "gy906_i2c_sda_pin": "Mega SDA (20) - CONFIRM BOARD LABEL",
+    "gy906_i2c_scl_pin": "Mega SCL (21) - CONFIRM BOARD LABEL",
+    "l298n_ena_pwm_pin": "UNCONFIRMED_PLACEHOLDER",
+    "l298n_in1_pin": "UNCONFIRMED_PLACEHOLDER",
+    "l298n_in2_pin": "UNCONFIRMED_PLACEHOLDER",
+    "l298n_enb_pwm_pin": "UNCONFIRMED_PLACEHOLDER",
+    "l298n_in3_pin": "UNCONFIRMED_PLACEHOLDER",
+    "l298n_in4_pin": "UNCONFIRMED_PLACEHOLDER"
+  }
+}

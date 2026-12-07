@@ -1,0 +1,26 @@
+{
+  "rl_config": {
+    "seed": 42,
+    "max_steps_per_episode": 120,
+    "total_timesteps": 15000,
+    "learning_rate": 0.0003,
+    "n_steps": 256,
+    "batch_size": 64,
+    "gamma": 0.99,
+    "model_save_path": "models/ppo_mine_inspector"
+  },
+  "safety_config": {
+    "emergency_stop_distance_cm": 20.0,
+    "caution_distance_cm": 55.0,
+    "max_sensor_age_s": 1.0,
+    "max_time_skew_s": 1.0,
+    "allow_reverse": false
+  },
+  "episodes_completed": 125,
+  "mean_episode_reward": 0.146,
+  "last_10_mean_reward": 5.965,
+  "total_collisions": 0,
+  "total_stops": 5624,
+  "total_safety_overrides": 1859,
+  "model_file": "models\\ppo_mine_inspector.zip"
+}

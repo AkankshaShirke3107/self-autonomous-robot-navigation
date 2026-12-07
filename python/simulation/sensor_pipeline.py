@@ -67,6 +67,32 @@ class SimulatedSensorPipeline:
             scan_distances_cm=self.servo.get_scan_map(),
         )
 
+    def read_forward_step(self, include_camera: bool = True) -> SensorReading:
+        """Read a single step from a fixed forward-facing ultrasonic sensor (no servo scan)."""
+        dist_cm, us_valid = self.ultrasonic.read_distance(90)
+        amb_c, obj_c, th_valid = self.thermal.read_temperatures()
+
+        if include_camera:
+            frame, cam_valid, cam_source = self.camera.read()
+        else:
+            frame, cam_valid, cam_source = None, False, "none"
+
+        return SensorReading(
+            timestamp=time.time(),
+            is_simulated=True,
+            servo_angle_deg=90,
+            servo_position_label="forward",
+            ultrasonic_distance_cm=dist_cm,
+            ultrasonic_valid=us_valid,
+            ambient_temp_c=amb_c,
+            object_temp_c=obj_c,
+            thermal_valid=th_valid,
+            camera_frame=frame,
+            camera_valid=cam_valid,
+            camera_source=cam_source,
+            scan_distances_cm={},
+        )
+
     def scan_full_sweep(self) -> Dict[int, Optional[float]]:
         """Sweep across all configured servo angles and return angle -> distance map."""
         for angle in self.servo.scan_angles:
