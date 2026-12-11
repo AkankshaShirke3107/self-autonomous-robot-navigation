@@ -34,8 +34,11 @@ def render_sidebar() -> PageSpec:
     latest = get_latest_cycle()
     page_titles = [p.title for p in PAGES]
     page_by_title = {p.title: p for p in PAGES}
+    page_by_key = {p.key: p for p in PAGES}
     current_key = st.session_state.get("active_page", "overview")
-    default_idx = next((i for i, p in enumerate(PAGES) if p.key == current_key), 0)
+    if "nav_radio" not in st.session_state or st.session_state.get("_nav_synced_key") != current_key:
+        st.session_state["nav_radio"] = page_by_key[current_key].title
+        st.session_state["_nav_synced_key"] = current_key
 
     with st.sidebar:
         st.markdown(
@@ -47,11 +50,12 @@ def render_sidebar() -> PageSpec:
         selected_title = st.radio(
             "Navigation",
             options=page_titles,
-            index=default_idx,
+            key="nav_radio",
             label_visibility="collapsed",
         )
         active_spec = page_by_title[selected_title]
         st.session_state["active_page"] = active_spec.key
+        st.session_state["_nav_synced_key"] = active_spec.key
 
         st.markdown('<div class="sidebar-section-label">Simulation Controls</div>', unsafe_allow_html=True)
         ctrl_options = {"rule_based": "Rule-Based Baseline", "ppo": "PPO Policy (Tuned 50k)"}

@@ -74,11 +74,13 @@ def render() -> None:
             left_txt = f"{obs.left_distance_cm:.1f} cm" if obs.left_distance_cm is not None else "Unmeasured (None)"
             right_txt = f"{obs.right_distance_cm:.1f} cm" if obs.right_distance_cm is not None else "Unmeasured (None)"
 
+            estop_active = bool(st.session_state.get("estop_active", False))
+            estop_txt = "ACTIVE (Latched)" if estop_active else "Cleared"
             st.markdown(
                 f"""
                 <div class="panel-header">
                   <span class="panel-title">SafetyController Monitoring</span>
-                  <span>{status_pill_html('CRITICAL' if a.overall_status == 'CRITICAL' else 'NORMAL')}</span>
+                  <span>{status_pill_html('CRITICAL' if (a.overall_status == 'CRITICAL' or estop_active) else 'NORMAL')}</span>
                 </div>
                 <div class="metric-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:0.7rem;">
                   <div class="metric-cell">
@@ -94,10 +96,11 @@ def render() -> None:
                   <div class="metric-cell">
                     <div class="metric-label">Safety Layer</div>
                     <div class="metric-val" style="font-size:1.0rem;">ENFORCED</div>
-                    <div class="metric-sub">Non-bypassable authority</div>
+                    <div class="metric-sub">E-Stop: {escape(estop_txt)}</div>
                   </div>
                 </div>
                 <div class="kv-row"><span class="kv-label">Override Reason (Latest)</span><span class="kv-value">{escape(sd.reason)}</span></div>
+                <div class="kv-row"><span class="kv-label">Emergency Stop Status</span><span class="kv-value">{escape(estop_txt)}</span></div>
                 <div class="kv-row"><span class="kv-label">Side Clearance (Left / Right)</span><span class="kv-value">{escape(left_txt)} / {escape(right_txt)}</span></div>
                 <div class="kv-row"><span class="kv-label">Active Stage 7.1 Restrictions</span><span class="kv-value">No blind turns; no reverse; stop on invalid camera/US/stale</span></div>
                 <div class="kv-row"><span class="kv-label">Low-Light Clearance Rule</span><span class="kv-value">Requires valid US &ge; {safety_cfg.caution_distance_cm:.0f} cm</span></div>

@@ -47,8 +47,6 @@ def _extract_events(result: SystemCycleResult) -> List[SafetyEventEntry]:
     sd = result.safety_decision
     events: List[SafetyEventEntry] = []
 
-    if sd.emergency_stop if hasattr(sd, "emergency_stop") else False:
-        pass
     if result.assessment.warnings:
         for warn in result.assessment.warnings:
             lower = warn.lower()
@@ -123,15 +121,29 @@ def _extract_events(result: SystemCycleResult) -> List[SafetyEventEntry]:
     return events
 
 
-def get_scenario_catalog() -> Dict[str, Tuple[str, Any, float]]:
-    """Collect deterministic Stage 7 and Stage 7.2 feed options for safe UI inspection."""
-    catalog: Dict[str, Tuple[str, Any, float]] = {}
-    for sc in build_stage7_scenarios():
-        catalog[f"Stage 7 · {sc.name}"] = (sc.description, sc.reading, sc.now_timestamp)
+def get_scenario_catalog() -> Dict[str, Tuple[str, Any, float, bool]]:
+    """Collect deterministic Stage 7, Stage 7.2, and E-stop feeds for safe UI inspection."""
+    catalog: Dict[str, Tuple[str, Any, float, bool]] = {}
+    s7_list = build_stage7_scenarios()
+    for sc in s7_list:
+        catalog[f"Stage 7 · {sc.name}"] = (
+            sc.description,
+            sc.reading,
+            sc.now_timestamp,
+            bool(sc.estop_active),
+        )
+    # Explicit E-stop scenario using verified normal forward reading + active E-stop latch
+    if s7_list:
+        base_sc = s7_list[0]
+        catalog["Stage 7 · emergency_stop_active"] = (
+            "Clear corridor observation with SafetyController Emergency Stop active -> STOP.",
+            base_sc.reading,
+            base_sc.now_timestamp,
+            True,
+        )
     for sc2 in build_stage7_2_scenarios():
-        # Use representative first or key step (通信 loss / poor light / repeated turn)
         reading, now_ts, _, _ = sc2.steps[-1]
-        catalog[f"Stage 7.2 · {sc2.name}"] = (sc2.description, reading, now_ts)
+        catalog[f"Stage 7.2 · {sc2.name}"] = (sc2.description, reading, now_ts, False)
     return catalog
 
 
@@ -155,9 +167,11 @@ def ensure_session_initialized() -> None:
     st.session_state["save_history_enabled"] = False
     st.session_state["systems"] = {}
     st.session_state["cycle_history"]: Deque[SystemCycleResult] = deque(maxlen=60)
+    st.session_state["cycle_sources"]: Deque[str] = deque(maxlen=60)
     st.session_state["event_log"]: Deque[SafetyEventEntry] = deque(maxlen=100)
     st.session_state["reports_by_id"]: Dict[str, InspectionReport] = {}
     st.session_state["override_count"] = 0
+    st.session_state["estop_active"] = False
     st.session_state["last_error"] = None
     st.session_state["last_refresh_utc"] = None
     st.session_state["_mine_ui_initialized"] = True
@@ -196,18 +210,26 @@ def step_inspection_cycle(save_history: Optional[bool] = None) -> Optional[Syste
     try:
         system = _get_system(ctrl)
         if feed == "Live Simulation Pipeline":
+            system.safety.clear_estop()
+            st.session_state["estop_active"] = False
             res = system.run_simulation_step(include_camera=True, save_history=should_save)
         else:
             catalog = get_scenario_catalog()
             key = st.session_state.get("selected_scenario")
             if key not in catalog:
                 key = next(iter(catalog))
-            _, reading, now_ts = catalog[key]
+            _, reading, now_ts, estop_flag = catalog[key]
+            if estop_flag:
+                system.safety.trigger_estop()
+            else:
+                system.safety.clear_estop()
+            st.session_state["estop_active"] = estop_flag
             res = system.process_reading(
                 reading, now_timestamp=now_ts, save_history=should_save
             )
 
         st.session_state["cycle_history"].appendleft(res)
+        st.session_state["cycle_sources"].appendleft(feed)
         st.session_state["reports_by_id"][res.report.report_id] = res.report
         if res.safety_decision.overridden:
             st.session_state["override_count"] += 1
@@ -227,11 +249,16 @@ def get_latest_cycle() -> Optional[SystemCycleResult]:
 
 
 def get_telemetry_series() -> List[Dict[str, Any]]:
-    """Return chronological recent cycle measurements for monitoring charts."""
+    """Return chronological recent measurements matching active observation source."""
     hist = list(st.session_state.get("cycle_history", ()))
-    hist.reverse()
+    sources = list(st.session_state.get("cycle_sources", ()))
+    active_feed = st.session_state.get("feed_source", "Live Simulation Pipeline")
+    paired = [
+        res for res, src in zip(hist, sources) if src == active_feed
+    ] if len(sources) == len(hist) else hist
+    paired.reverse()
     rows: List[Dict[str, Any]] = []
-    for idx, res in enumerate(hist, 1):
+    for idx, res in enumerate(paired, 1):
         obs = res.observation
         a = res.assessment
         rows.append(
