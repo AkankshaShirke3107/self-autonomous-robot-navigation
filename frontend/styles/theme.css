@@ -1,0 +1,439 @@
+/* Industrial light-mode robotics monitoring design system */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg-main: #F5F7FA;
+  --surface: #FFFFFF;
+  --navy-primary: #17365D;
+  --navy-secondary: #24476B;
+  --text-primary: #172B4D;
+  --text-secondary: #667085;
+  --border: #E1E6ED;
+}
+
+html, body, [class*="stApp"] {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+}
+
+/* Hide Deploy button / footer cleanly while preserving sidebar expand/collapse controls */
+#MainMenu, footer, [data-testid="stAppDeployButton"], [data-testid="stDecoration"] {
+  display: none !important;
+}
+
+header[data-testid="stHeader"] {
+  background: transparent !important;
+  height: 2.6rem !important;
+}
+
+button[data-testid="stExpandSidebarButton"],
+div[data-testid="collapsedControl"] button {
+  visibility: visible !important;
+  color: var(--navy-primary) !important;
+  background: #FFFFFF !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 5px !important;
+}
+
+.block-container {
+  padding-top: 2.2rem !important;
+  padding-bottom: 2.0rem !important;
+  padding-left: 1.75rem !important;
+  padding-right: 1.75rem !important;
+  max-width: 1440px;
+}
+
+/* Sidebar structure (preserve open/collapse behavior cleanly) */
+section[data-testid="stSidebar"][aria-expanded="true"] {
+  background-color: #FFFFFF !important;
+  border-right: 1px solid var(--border) !important;
+  min-width: 268px !important;
+  max-width: 268px !important;
+}
+
+section[data-testid="stSidebar"] {
+  background-color: #FFFFFF !important;
+  border-right: 1px solid var(--border) !important;
+}
+
+section[data-testid="stSidebar"] > div {
+  padding-top: 1.1rem;
+  padding-left: 0.9rem;
+  padding-right: 0.9rem;
+}
+
+.brand-box {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.35rem 0.25rem 0.85rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.85rem;
+}
+
+.brand-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--navy-primary);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.brand-sub {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.sidebar-section-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  margin: 0.7rem 0 0.4rem 0.15rem;
+}
+
+/* Sidebar radio navigation clean pill styling */
+section[data-testid="stSidebar"] div[role="radiogroup"] {
+  gap: 0.25rem;
+}
+
+section[data-testid="stSidebar"] div[role="radiogroup"] label {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.45rem 0.65rem;
+  margin: 0;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {
+  background-color: #F5F7FA;
+}
+
+section[data-testid="stSidebar"] div[role="radiogroup"] label[data-checked="true"],
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
+  background-color: #EEF3F8 !important;
+  border: 1px solid #CFD9E6 !important;
+}
+
+section[data-testid="stSidebar"] div[role="radiogroup"] label p {
+  font-size: 0.86rem !important;
+  font-weight: 500 !important;
+  color: var(--text-primary) !important;
+}
+
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) p {
+  font-weight: 600 !important;
+  color: var(--navy-primary) !important;
+}
+
+.sidebar-footer {
+  margin-top: 1.25rem;
+  padding: 0.75rem;
+  background-color: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+
+.sidebar-kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.sidebar-kv:last-child {
+  margin-bottom: 0;
+}
+
+.sidebar-kv span.k {
+  color: var(--text-secondary);
+}
+
+.sidebar-kv span.v {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top Application Header */
+.top-header {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.9rem 1.15rem;
+  margin-bottom: 1.0rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+.top-header-left h1 {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: var(--navy-primary);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.top-header-left p {
+  margin: 0.2rem 0 0 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.top-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.mode-chip {
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.6rem;
+  border-radius: 4px;
+  background-color: #EEF3F8;
+  color: var(--navy-primary);
+  border: 1px solid #C8D6E5;
+}
+
+.timestamp-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.26rem 0.55rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Evidence-based status pills */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.73rem;
+  font-weight: 600;
+  padding: 0.26rem 0.62rem;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.pill-normal { background: #EDF7F1; color: #1B6E43; border: 1px solid #B9DFCA; }
+.pill-caution { background: #FFF8E6; color: #9A6700; border: 1px solid #F0D58C; }
+.pill-warning { background: #FFF2E8; color: #B54708; border: 1px solid #F6C29F; }
+.pill-critical { background: #FDF0F0; color: #9E2A2B; border: 1px solid #EABEC0; }
+.pill-unknown { background: #F2F4F7; color: #475467; border: 1px solid #D0D5DD; }
+
+/* Engineering Panels + Native st.container(border=True) override */
+.panel,
+div[data-testid="stVerticalBlockBorderWrapper"] > div {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03) !important;
+}
+
+.panel {
+  padding: 0.95rem 1.05rem;
+  margin-bottom: 0.9rem;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--navy-primary);
+  margin: 0;
+}
+
+.panel-meta {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Telemetry Readout Tiles */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.65rem;
+}
+
+.metric-cell {
+  background: #FAFBFD;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.65rem 0.75rem;
+}
+
+.metric-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.25rem;
+}
+
+.metric-val {
+  font-size: 1.22rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.metric-sub {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  margin-top: 0.22rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Key-Value structured tables */
+.kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.42rem 0;
+  border-bottom: 1px solid #F0F3F7;
+  font-size: 0.82rem;
+}
+
+.kv-row:last-child {
+  border-bottom: none;
+}
+
+.kv-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.kv-value {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Camera Empty State */
+.camera-empty {
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  border-radius: 5px;
+  padding: 2.8rem 1.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.camera-empty strong {
+  display: block;
+  color: var(--navy-primary);
+  font-size: 0.92rem;
+  margin-bottom: 0.3rem;
+}
+
+/* Permanent safety notice bar */
+.safety-boundary-bar {
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--navy-secondary);
+  border-radius: 4px;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+/* Override banner on Navigation & Safety */
+.override-banner {
+  background: #FFF2E8;
+  border: 1px solid #F6C29F;
+  border-left: 4px solid #B54708;
+  border-radius: 5px;
+  padding: 0.7rem 0.9rem;
+  margin: 0.5rem 0;
+  font-size: 0.82rem;
+  color: #7A2E0E;
+}
+
+/* Buttons restraint */
+.stButton > button, .stDownloadButton > button {
+  border-radius: 5px !important;
+  border: 1px solid #CBD5E1 !important;
+  font-size: 0.81rem !important;
+  font-weight: 600 !important;
+  padding: 0.4rem 0.85rem !important;
+}
+
+.stButton > button[kind="primary"] {
+  background-color: var(--navy-primary) !important;
+  border-color: var(--navy-primary) !important;
+  color: #FFFFFF !important;
+}
+
+.num-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp engineering data tables (avoids pyarrow dependency issues & default canvas) */
+.eng-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  margin-top: 0.45rem;
+}
+
+.eng-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.80rem;
+  background: #FFFFFF;
+}
+
+.eng-table th {
+  text-align: left;
+  background: #F8FAFC;
+  color: var(--navy-primary);
+  font-weight: 600;
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.eng-table td {
+  padding: 0.48rem 0.65rem;
+  color: var(--text-primary);
+  border-bottom: 1px solid #F0F3F7;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.eng-table tr:last-child td {
+  border-bottom: none;
+}
