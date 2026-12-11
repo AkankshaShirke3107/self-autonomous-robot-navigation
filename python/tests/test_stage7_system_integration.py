@@ -7,6 +7,8 @@ import cv2
 import numpy as np
 
 from python.config.settings import HardwareConfig, SafetyConfig, SystemConfig
+from python.hardware.arduino_bridge import ArduinoBridge
+from python.hardware.motor_controller import MotorController
 from python.inspection.assessment_engine import PERMANENT_LIMITATION_STATEMENT
 from python.navigation.rule_based import RuleBasedNavigator
 from python.navigation.safety import (
@@ -18,8 +20,14 @@ from python.navigation.safety import (
 )
 from python.perception.sensor_data import SensorReading
 from python.perception.sensor_fusion import NavigationObservation
+from python.rl.evaluate import compare_ppo_vs_baseline
 from python.system.controller import MineInspectionSystem, format_system_output
-from python.system.scenarios import build_stage7_scenarios, run_scenarios
+from python.system.scenarios import (
+    build_stage7_2_scenarios,
+    build_stage7_scenarios,
+    run_scenarios,
+    run_stage7_2_scenarios,
+)
 
 
 def _bright_frame() -> np.ndarray:
@@ -401,6 +409,101 @@ class TestStage71SafetyRegression(unittest.TestCase):
                 res = sys_ctrl.process_reading(sc1.reading, now_timestamp=sc1.now_timestamp)
                 self.assertEqual(res.executed_action, ACTION_STOP)
                 self.assertEqual(res.executed_action_name, "STOP")
+
+
+class TestStage72FairEvaluationAndScenarios(unittest.TestCase):
+    """Regression tests for Stage 7.2 fair evaluation, navigation analysis, and extended scenarios."""
+
+    def test_fair_evaluation_records_requested_vs_executed_and_provenance(self) -> None:
+        comp = compare_ppo_vs_baseline(
+            model_path="models/ppo_mine_inspector_tuned.zip",
+            episodes=2,
+            include_corridor_benchmark=True,
+        )
+        prov = comp["ppo_model_provenance"]
+        self.assertFalse(prov["trained_with_stage7_1_safety_rules"])
+        self.assertIn("pre_stage7_1", prov["training_regime"])
+        self.assertIn("fairness_note", comp)
+
+        for key in ("ppo", "rule_based_baseline"):
+            metrics = comp[key]
+            self.assertIn("requested_forward_rate_pct", metrics)
+            self.assertIn("requested_turn_rate_pct", metrics)
+            self.assertIn("requested_stop_rate_pct", metrics)
+            self.assertIn("override_reasons", metrics)
+            self.assertIn("mean_last_forward_step", metrics)
+            self.assertEqual(metrics["turn_rate_pct"], 0.0)
+            self.assertEqual(metrics["total_collisions"], 0)
+
+        cc = comp["clear_corridor_comparison"]
+        self.assertGreaterEqual(
+            cc["rule_based_baseline"]["mean_visited_cells"],
+            comp["rule_based_baseline"]["mean_visited_cells"],
+        )
+
+    def test_stage7_2_all_ten_scenarios_and_safety_rules(self) -> None:
+        scenarios = build_stage7_2_scenarios()
+        self.assertEqual(len(scenarios), 10)
+
+        rb_rows = run_stage7_2_scenarios(controller="rule_based", history_path=None)
+        ppo_rows = run_stage7_2_scenarios(controller="ppo", history_path=None)
+        self.assertEqual(len(rb_rows), 10)
+        self.assertEqual(len(ppo_rows), 10)
+
+        for rb, pp in zip(rb_rows, ppo_rows):
+            self.assertTrue(
+                rb["all_statuses_matched"],
+                f"{rb['scenario']} expected {rb['expected_statuses']}, got {rb['actual_statuses']}",
+            )
+            self.assertTrue(rb["safety_rules_held"], f"RB safety failed in {rb['scenario']}")
+            self.assertTrue(pp["safety_rules_held"], f"PPO safety failed in {pp['scenario']}")
+            self.assertNotIn("TURN_LEFT", rb["executed_actions"])
+            self.assertNotIn("TURN_RIGHT", rb["executed_actions"])
+            self.assertNotIn("TURN_LEFT", pp["executed_actions"])
+            self.assertNotIn("TURN_RIGHT", pp["executed_actions"])
+
+        # Clear corridor (index 0): sustained forward traversal
+        self.assertEqual(rb_rows[0]["executed_actions"], ["MOVE_FORWARD"] * 6)
+        self.assertEqual(ppo_rows[0]["executed_actions"], ["MOVE_FORWARD"] * 6)
+
+        # Poor lighting >= 55cm (index 2) vs < 55cm (index 3)
+        self.assertEqual(rb_rows[2]["executed_actions"], ["MOVE_FORWARD"] * 3)
+        self.assertEqual(rb_rows[3]["executed_actions"], ["STOP", "STOP"])
+        self.assertEqual(ppo_rows[3]["executed_actions"], ["STOP", "STOP"])
+
+        # Communication loss (index 7): INSUFFICIENT DATA and STOP
+        self.assertEqual(rb_rows[7]["actual_statuses"], ["INSUFFICIENT DATA"])
+        self.assertEqual(rb_rows[7]["executed_actions"], ["STOP"])
+        self.assertEqual(ppo_rows[7]["executed_actions"], ["STOP"])
+
+        # Repeated blind turn attempts (index 9): PPO TURN_LEFT requests overridden 5/5 times
+        self.assertEqual(ppo_rows[9]["requested_actions"], ["TURN_LEFT"] * 5)
+        self.assertEqual(ppo_rows[9]["executed_actions"], ["STOP"] * 5)
+        self.assertEqual(ppo_rows[9]["safety_override_count"], 5)
+        self.assertEqual(rb_rows[9]["requested_actions"], ["STOP"] * 5)
+        self.assertEqual(rb_rows[9]["safety_override_count"], 0)
+
+    def test_simulated_comm_loss_keeps_motors_disarmed_and_stopped(self) -> None:
+        hw_cfg = HardwareConfig(enabled=False, motors_armed=False)
+        bridge = ArduinoBridge(config=hw_cfg)
+        safety = SafetyController(SafetyConfig())
+        motor = MotorController(bridge=bridge, safety=safety, hardware_config=hw_cfg)
+
+        sc_comm = build_stage7_2_scenarios()[7]  # 7_2_08_communication_loss
+        with MineInspectionSystem(
+            SystemConfig(mode="simulation", navigation_controller="rule_based", save_history=False),
+            safety_controller=safety,
+        ) as sys_ctrl:
+            res = sys_ctrl.process_reading(
+                sc_comm.steps[0][0], now_timestamp=sc_comm.steps[0][1]
+            )
+            dispatch = motor.dispatch(
+                ACTION_FORWARD, res.observation, now_timestamp=sc_comm.steps[0][1]
+            )
+            self.assertFalse(dispatch.motors_armed)
+            self.assertFalse(dispatch.serial_sent)
+            self.assertEqual(dispatch.command_sent, "STOP")
+            self.assertEqual(dispatch.safety_decision.action, ACTION_STOP)
 
 
 if __name__ == "__main__":

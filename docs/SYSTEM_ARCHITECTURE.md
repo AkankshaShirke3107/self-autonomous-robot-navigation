@@ -32,3 +32,28 @@
   - `visual_valid = False` (invalid/unavailable camera frame) overrides **all** movement to `STOP`.
   - `visual_valid = True` and `is_low_light = True` permits `MOVE_FORWARD` only when forward ultrasonic is valid, fresh, and `>= 55.0 cm` (`caution_distance_cm`), while inspection reports `CAUTION` (`Visual: UNCERTAIN`).
   - Missing, invalid, or stale ultrasonic data or excessive timestamp skew always overrides movement to `STOP`.
+
+---
+
+## 4. Stage 7.2: Fair Evaluation, Navigation Limitations, and Safety Disclosures
+
+### Hardware Sensing Constraint & Why Blind Turning/Reversing Are Blocked
+- The robot carries **one fixed forward-facing HC-SR04 ultrasonic sensor** (`left_distance_cm = None`, `right_distance_cm = None`) and **no rear distance sensor**.
+- OpenCV `visual_direction_hint` is an edge-density heuristic only, never a metric distance measurement.
+- Consequently, `SafetyController` blocks **all** `TURN_LEFT`/`TURN_RIGHT` requests without genuine side-clearance measurements (`STOP`) and blocks **all** backward/reverse commands (`allow_reverse=False`).
+
+### Requested vs. Executed Actions & Legacy PPO Override Behaviour
+- Every cycle records **`requested_action`** (proposed by `RuleBasedNavigator` or `PPO`) separately from **`executed_action`** (approved or overridden by `SafetyController`).
+- The saved PPO policy (`models/ppo_mine_inspector_tuned.zip`) was trained for 50,000 steps **before** Stage 7.1 rules (`models/ppo_mine_inspector_tuned_config.json` lacks `obstacle_stop_distance_cm`, blind-turn blocking, and invalid-camera gating). Under Stage 7.1 enforcement in `MineInspectionEnv`, that pre-7.1 policy continues requesting `TURN_LEFT` at obstacles (`85.67%` turn requests in cluttered runs; `75.42%` in clear-corridor runs), which `SafetyController` overrides to `STOP` (`85.75%` / `75.67%` override rate).
+- Because `MineInspectionEnv` deducts `-0.3` reward per safety override, PPO records `-32.471` mean reward (`0` collisions) against the rule-based baseline (`5.437` mean reward, `0.0%` overrides, `0` collisions). Mean reward under this legacy model-policy mismatch must not be interpreted as collision danger or learning failure on clear paths.
+
+### Navigation Performance Findings
+- **Obstacle-Induced Permanent Stop:** Because forward distance drops below `55 cm` (or `< 35 cm`) after encountering random arena obstacles and no turning/reversing is safe without side/rear sensors, both controllers stop permanently for the remainder of the 120-step episode (`4.40` vs. `3.70` visited cells in cluttered `MineInspectionEnv`, `0` collisions).
+- **Clear-Corridor Baseline:** In an obstacle-free `400 cm` corridor benchmark, `RuleBasedNavigator` traverses `11.00` cells before halting safely ahead of the end wall (`54.0` mean last forward step), while pre-7.1 `PPO` reaches `9.00` cells before requesting cautious `TURN_LEFT` in low-light segments (overridden to `STOP`).
+- **Corner Navigation Limit:** Autonomous corner turning and obstacle circumvention are fundamentally impossible on the current hardware until validated side-facing distance sensors are added.
+- **Future Retraining Proposal (Not Executed):** If Stage 7.1-aligned PPO training is approved later, the reward function (`MineInspectionEnv`) and `SafetyController` coupling should be aligned via explicit user sign-off without weakening safety rules.
+
+### Mine Safety & Simulation Boundaries
+- The current sensor suite **cannot detect methane, carbon monoxide, oxygen deficiency, toxic/explosive gases, or roof/structural instability**.
+- Simulation scenarios and metrics **do not prove real-world mine safety**, and the system **never certifies an underground mine as safe for human entry**.
+- `HardwareConfig.enabled` and `HardwareConfig.motors_armed` remain `False` throughout simulation evaluation.
